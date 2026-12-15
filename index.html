@@ -35,6 +35,10 @@ button{cursor:pointer}
 .top h1{font-size:15px;font-weight:700;margin:0;display:flex;align-items:center;gap:9px;flex:1}
 .save{background:var(--btn);color:var(--btnink);border:0;border-radius:999px;padding:0 14px;height:34px;font-weight:600;font-size:13px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 .save:disabled{opacity:.5}
+.cap{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--pane);font-size:13px;font-weight:600}
+.cap:hover{background:var(--soft)}
+.cap:disabled{opacity:.5}
+@media(max-width:600px){.cap{padding:0 10px}}
 .vz{display:flex;align-items:center;border:1px solid var(--line);border-radius:999px;height:34px;overflow:hidden}
 .vz button{border:0;background:transparent;height:100%;min-width:34px;font-size:13px;font-weight:600;color:var(--ink)}
 .vz button:hover{background:var(--soft)}
@@ -43,6 +47,8 @@ button{cursor:pointer}
 <header class="top">
   <h1><svg class="logo" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/></svg>Motif Maker</h1>
   <div class="vz"><button type="button" id="vzm" aria-label="축소">−</button><button type="button" id="vzf" title="맞춤">100%</button><button type="button" id="vzp" aria-label="확대">+</button></div>
+  <button class="cap" id="resetBtn" type="button" data-html2canvas-ignore><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>초기화</button>
+  <button class="cap" id="capBtn" type="button" data-html2canvas-ignore><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>캡쳐</button>
   <button class="save" id="saveTop" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>저장</button>
 </header>
 
@@ -207,13 +213,21 @@ dialog img{width:100%;border-radius:8px;display:block;margin:10px 0}
 @media(max-width:900px){.toast{bottom:76px}
 .f input:not([type=range]):not([type=color]):not([type=checkbox]),.f textarea,.mrow input{font-size:16px!important}}
 </style>
+<dialog id="rdlg">
+  <b>처음 상태로 되돌릴까요?</b>
+  <p class="note">입력한 글, 넣은 사진, 꾸미기 설정이 모두 지워져요. 되돌릴 수 없어요.</p>
+  <div style="display:flex;gap:8px;margin-top:14px">
+    <button class="ghost" id="rno" type="button" style="flex:1;height:40px">취소</button>
+    <button class="save" id="ryes" type="button" style="flex:1;justify-content:center">초기화</button>
+  </div>
+</dialog>
 <dialog id="dlg">
   <b>완성</b>
   <p class="note">길게 누르거나 우클릭해서 저장</p>
   <img id="dimg" alt="완성된 모티브 틀">
   <button class="save" id="dclose" type="button" style="width:100%;justify-content:center">닫기</button>
 </dialog>
-<div class="toast" id="toast" role="status"></div>
+<div class="toast" id="toast" role="status" data-html2canvas-ignore></div>
 <input type="file" id="file" accept="image/*" hidden>
 
 <script>
@@ -445,6 +459,7 @@ ed.addEventListener('blur',endEdit);
 const box=$('#box');let pend=false;
 function req(){if(pend)return;pend=true;requestAnimationFrame(render)}
 function render(){
+ saveMeta();
  pend=false;L=lay();keys().forEach(clampS);
  if(VZ){box.style.width=Math.round(780*VZ)+'px';box.style.maxWidth='none';box.style.flex='none'}else{box.style.width='';box.style.maxWidth='';box.style.flex=''}
  $('#vzf').textContent=Math.round((VZ||box.clientWidth/780)*100)+'%';
@@ -484,6 +499,7 @@ function loadFile(k,file){
   const tc=document.createElement('canvas');tc.width=tc.height=104;const tg=tc.getContext('2d'),ts=Math.max(104/src.width,104/src.height);tg.drawImage(src,52-src.width*ts/2,52-src.height*ts/2,src.width*ts,src.height*ts);
   SL[k]={img:src,z:1,ox:0,oy:0,th:tc.toDataURL('image/jpeg',.8),lock:false};
   sel=k;updCtx();updPhotos();req();toast('드래그로 위치 조절');
+  if(src===im)idbPut(k,file);else src.toBlob(b=>{if(b)idbPut(k,b)},'image/jpeg',.92);
  };
  im.onerror=()=>{URL.revokeObjectURL(url);toast('이 파일은 열 수 없어요. JPG나 PNG로 바꿔서 넣어주세요')};
  im.src=url;
@@ -539,7 +555,7 @@ zr.addEventListener('input',()=>{if(!sel||!SL[sel].img)return;const g=L.g[sel];z
 $('#cpick').onclick=()=>sel&&pick(sel);
 $('#clock').onclick=()=>{if(sel&&SL[sel].img){SL[sel].lock=!SL[sel].lock;updCtx();updPhotos();req()}};
 $('#cfit').onclick=()=>{if(sel){Object.assign(SL[sel],{z:1,ox:0,oy:0});syncZoom();req()}};
-$('#cdel').onclick=()=>{if(sel){SL[sel]={img:null,z:1,ox:0,oy:0,th:'',lock:false};updCtx();updPhotos();req()}};
+$('#cdel').onclick=()=>{if(sel){SL[sel]={img:null,z:1,ox:0,oy:0,th:'',lock:false};idbDel(sel);updCtx();updPhotos();req()}};
 
 /* photo tab */
 const LOCK0='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg>',LOCK1='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
@@ -622,9 +638,56 @@ let lastUrl='';
 function showImg(blob){if(lastUrl)URL.revokeObjectURL(lastUrl);lastUrl=URL.createObjectURL(blob);$('#dimg').src=lastUrl;try{$('#dlg').showModal()}catch(e){$('#dlg').setAttribute('open','')}}
 $('#dclose').onclick=()=>$('#dlg').close();
 $('#saveTop').onclick=exportPNG;
+let h2c=null;
+function loadH2C(){return h2c||(h2c=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';sc.onload=()=>ok(window.html2canvas);sc.onerror=()=>{h2c=null;no()};document.head.appendChild(sc)}))}
+function saveBlob(blob,fname){
+ if(DL){return DL.save({filename:fname,data:blob}).then(()=>toast('저장했어요'),err=>{const c=err&&err.code;if(c==='declined')toast('저장을 취소했어요');else if(c==='rate_limited')toast('잠시 후 다시 눌러주세요');else showImg(blob)})}
+ if(window.self===window.top){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('저장했어요')}
+ else showImg(blob);
+}
+$('#capBtn').onclick=async()=>{
+ const b=$('#capBtn');if(b.disabled)return;b.disabled=true;
+ if(editing)ed.blur();
+ const prevSel=sel;sel=null;updCtx();b.style.display='none';render();
+ try{
+  const html2canvas=await loadH2C();
+  const bg=getComputedStyle(document.body).backgroundColor;
+  const c=await html2canvas(document.body,{scale:Math.min(2,window.devicePixelRatio||1)*1,backgroundColor:bg,useCORS:true,logging:false,x:window.scrollX,y:window.scrollY,width:innerWidth,height:innerHeight,windowWidth:innerWidth,windowHeight:innerHeight,ignoreElements:el=>el.hasAttribute&&el.hasAttribute('data-html2canvas-ignore')});
+  const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+  if(!blob)throw 0;
+  await saveBlob(blob,'Motif-Maker-캡쳐.png');
+ }catch(e){toast('캡쳐하지 못했어요. 인터넷 연결을 확인해 주세요')}
+ finally{b.style.display='';sel=prevSel;updCtx();req();b.disabled=false}
+};
 
 /* init */
-fillForm();updPhotos();updCtx();loadFonts();req();
+/* ---------- 사진 저장 (새로고침해도 유지) ---------- */
+const MKEY='motif-maker:slots';let idbP=null;
+function idb(){if(idbP)return idbP;idbP=new Promise((ok,no)=>{try{const q=indexedDB.open('motif-maker',1);q.onupgradeneeded=()=>q.result.createObjectStore('img');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}catch(e){no(e)}});return idbP}
+function idbTx(mode,fn){return idb().then(db=>new Promise((ok,no)=>{const t=db.transaction('img',mode),st=t.objectStore('img'),q=fn(st);t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)})).catch(()=>null)}
+function idbPut(k,b){return idbTx('readwrite',s=>s.put(b,k))}
+function idbDel(k){return idbTx('readwrite',s=>s.delete(k))}
+function idbGet(k){return idbTx('readonly',s=>s.get(k))}
+function idbClear(){return idbTx('readwrite',s=>s.clear())}
+let metaT;function saveMeta(){clearTimeout(metaT);metaT=setTimeout(()=>{try{const o={};for(const k in SL)if(SL[k].img)o[k]={z:SL[k].z,ox:SL[k].ox,oy:SL[k].oy,lock:!!SL[k].lock};localStorage.setItem(MKEY,JSON.stringify(o))}catch(e){}},300)}
+function restorePhotos(){
+ let meta={};try{meta=JSON.parse(localStorage.getItem(MKEY)||'{}')||{}}catch(e){}
+ Object.keys(NAMES).forEach(k=>{idbGet(k).then(b=>{
+  if(!b||SL[k].img)return;const url=URL.createObjectURL(b),im=new Image();
+  im.onload=()=>{const tc=document.createElement('canvas');tc.width=tc.height=104;const tg=tc.getContext('2d'),ts=Math.max(104/im.width,104/im.height);tg.drawImage(im,52-im.width*ts/2,52-im.height*ts/2,im.width*ts,im.height*ts);
+   const m=meta[k]||{};SL[k]={img:im,z:m.z||1,ox:m.ox||0,oy:m.oy||0,th:tc.toDataURL('image/jpeg',.8),lock:!!m.lock};updPhotos();updCtx();req()};
+  im.src=url;})});
+}
+/* ---------- 초기화 ---------- */
+$('#resetBtn').onclick=()=>{try{$('#rdlg').showModal()}catch(e){$('#rdlg').setAttribute('open','')}};
+$('#rno').onclick=()=>$('#rdlg').close();
+$('#ryes').onclick=()=>{
+ $('#rdlg').close();if(editing)ed.blur();
+ st=structuredClone(DEF);for(const k in SL)SL[k]={img:null,z:1,ox:0,oy:0,th:'',lock:false};sel=null;
+ try{localStorage.removeItem(KEY);localStorage.removeItem(MKEY)}catch(e){}idbClear();
+ VZ=null;fillForm();updPhotos();updCtx();loadFonts();req();toast('처음 상태로 돌아갔어요');
+};
+fillForm();updPhotos();updCtx();loadFonts();req();restorePhotos();
 }
 </script>
 </body>
