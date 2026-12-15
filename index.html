@@ -204,7 +204,8 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 dialog img{width:100%;border-radius:8px;display:block;margin:10px 0}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--btn);color:var(--btnink);padding:12px 18px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
-@media(max-width:900px){.toast{bottom:76px}}
+@media(max-width:900px){.toast{bottom:76px}
+.f input:not([type=range]):not([type=color]):not([type=checkbox]),.f textarea,.mrow input{font-size:16px!important}}
 </style>
 <dialog id="dlg">
   <b>완성</b>
@@ -371,12 +372,13 @@ function draw(c,S,exp){
  const tags=(st.tags||'').split(/[,#\n]/).map(s=>s.trim()).filter(Boolean);
  c.font=`600 22px ${FAM()}`;c.fillStyle=t.acc;
  {let tx=rx,row=0,ty=yy+10;
-  if(editing!=='tags')for(const tg of tags){const s='#'+tg,w=c.measureText(s).width;if(tx+w>rx+rw&&tx>rx){tx=rx;row++;ty+=36}if(row>1)break;c.fillText(s,tx,ty);tx+=w+18}
+  const maxR=dl.length>=3?1:2,show=EXP||editing!=='tags';
+  for(const tg of tags){const s='#'+tg,w=Math.min(c.measureText(s).width,rw);if(tx+w>rx+rw&&tx>rx){if(row+1>=maxR)break;tx=rx;row++;ty+=36}if(show)c.fillText(s,tx,ty);tx+=w+18}
   T(c,'tags',tags.length?['x']:[''],rx,yy+10,{nodraw:true,w:rw,lh:36,n:row+1,ph:'#키워드'});
   yy=ty+32;}
  c.font=`500 25px ${FAM()}`;
  {const q=(st.quote||'').trim(),ql=q?wrap(c,'“'+q+'”',rw-26,2):[''],qh=ql.length*38+4,qy=hy+500-qh;
-  if(qy>yy-10){if(q){c.fillStyle=t.acc;c.fillRect(rx,qy-2,3,qh)}c.fillStyle=t.ink;T(c,'quote',ql,rx+24,qy+27,{lh:38,n:ql.length,multi:true,w:rw-24,ph:'대사',pre:q?'“':''})}}
+  {if(q){c.fillStyle=t.acc;c.fillRect(rx,qy-2,3,qh)}c.fillStyle=t.ink;T(c,'quote',ql,rx+24,qy+27,{lh:38,n:ql.length,multi:true,w:rw-24,ph:'대사',pre:q?'“':''})}}
 
  const sy=L.secY;
  const lw=L0(c,t,'lm',st.lm,P,sy,t.ink,'left','MOTIF');
@@ -431,7 +433,8 @@ function posEd(){
 function startEdit(r){
  editing=r.k;sel=null;updCtx();updPhotos();
  ed.value=getV(r.k)??'';ed.wrap=r.multi?'soft':'off';ed.hidden=false;
- req();requestAnimationFrame(()=>{posEd();ed.focus();ed.setSelectionRange(ed.value.length,ed.value.length)});
+ posEd();try{ed.focus({preventScroll:true})}catch(e){ed.focus()}
+ const n=ed.value.length;ed.setSelectionRange(n,n);req();
 }
 function endEdit(){if(!editing)return;editing=null;ed.hidden=true;req()}
 ed.addEventListener('input',()=>{const k=editing;if(!k)return;setV(k,ed.value);const f=document.querySelector(`.panel [data-k="${k}"]`);if(f)f.value=ed.value;persist();req();refFonts()});
@@ -521,7 +524,7 @@ cv.addEventListener('dblclick',e=>{const k=hit(pos(e));if(k)pick(k)});
 cv.addEventListener('wheel',e=>{const p=pos(e),k=hit(p);if(!canMove(k))return;e.preventDefault();if(sel!==k){sel=k;updCtx();updPhotos()}zoomTo(k,SL[k].z*Math.exp(-e.deltaY*.0016),p)},{passive:false});
 cv.addEventListener('dragover',e=>{e.preventDefault()});
 cv.addEventListener('drop',e=>{e.preventDefault();const k=hit(pos(e));const f=e.dataTransfer.files[0];if(k&&f)loadFile(k,f);else if(f)toast('사진 칸 위에 놓아주세요')});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&sel&&!$('#dlg').open){sel=null;updCtx();updPhotos();req()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&sel&&!editing&&!$('#dlg').open){sel=null;updCtx();updPhotos();req()}});
 
 /* context bar */
 const zr=$('#zr');
@@ -610,7 +613,8 @@ async function exportPNG(){
   if(DL){
    try{await DL.save({filename:fname,data:blob});toast('저장했어요')}
    catch(err){const code=err&&err.code;if(code==='declined')toast('저장을 취소했어요');else if(code==='rate_limited')toast('잠시 후 다시 눌러주세요');else showImg(blob)}
-  }else showImg(blob);
+  }else if(window.self===window.top){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('저장했어요')}
+  else showImg(blob);
  }catch(e){toast('이미지를 만들지 못했어요. 다시 시도해 주세요')}
  finally{busy=false;document.querySelectorAll('.save').forEach(b=>b.disabled=false);req()}
 }
