@@ -38,7 +38,9 @@ button{cursor:pointer}
 .cap{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--pane);font-size:13px;font-weight:600}
 .cap:hover{background:var(--soft)}
 .cap:disabled{opacity:.5}
-@media(max-width:600px){.cap{padding:0 10px}}
+@media(max-width:600px){.cap{padding:0 10px;font-size:0;gap:0;width:34px;justify-content:center}.vz{display:none!important}.top{gap:8px}.top h1{font-size:14px}}
+.top h1{white-space:nowrap}
+.cap,.save{white-space:nowrap;flex:none}
 .vz{display:flex;align-items:center;border:1px solid var(--line);border-radius:999px;height:34px;overflow:hidden}
 .vz button{border:0;background:transparent;height:100%;min-width:34px;font-size:13px;font-weight:600;color:var(--ink)}
 .vz button:hover{background:var(--soft)}
@@ -182,8 +184,7 @@ input[type=range]{accent-color:var(--ink);height:28px}
     <div class="grp">카드</div>
     <div class="seg" data-k="card"><button data-v="plain">미니멀</button><button data-v="frame">카드</button><button data-v="scrap">스크랩</button></div>
     
-    <div id="filtSet" style="display:grid;gap:14px"><div class="grp">필터</div>
-    <div class="seg" data-k="filt"><button data-v="none">원본</button><button data-v="mono">흑백</button><button data-v="warm">웜</button><button data-v="cool">쿨</button><button data-v="film">필름</button></div></div>
+    
     <div class="grp">모서리</div>
     <input type="range" data-k="rad" min="0" max="48" aria-label="모서리">
     <div class="grp">저장 크기</div>
@@ -266,7 +267,7 @@ let L=null,sel=null;
 
 const cv=$('#cv'),cx=cv.getContext('2d');
 const CAN_FILTER='filter' in cx;
-if(!CAN_FILTER)$('#filtSet').style.display='none';
+
 
 const th=()=>{const t={...(THEMES[st.theme]||THEMES.snow)};if(st.accent)t.acc=st.accent;return t};
 const rgba=(hex,a)=>{const n=parseInt(hex.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
@@ -321,9 +322,8 @@ function drawImg(c,k,g,t,exp){
  c.fillStyle=t.ph;c.fillRect(g.x,g.y,g.w,g.h);
  if(s.img){
   const iw=s.img.width,ih=s.img.height,sc=Math.max(g.w/iw,g.h/ih)*s.z,dw=iw*sc,dh=ih*sc;
-  if(CAN_FILTER)c.filter=FILT[st.filt]||'none';
+  
   c.drawImage(s.img,g.x+g.w/2+s.ox-dw/2,g.y+g.h/2+s.oy-dh/2,dw,dh);
-  c.filter='none';
   if(!exp&&s.lock){const bx=g.x+g.w-48,by=g.y+12;c.fillStyle='rgba(0,0,0,.5)';rr(c,bx,by,36,36,10);c.fill();c.strokeStyle='#fff';c.lineWidth=2.4;c.lineCap='round';rr(c,bx+10,by+16,16,12,3);c.stroke();c.beginPath();c.arc(bx+18,by+16,5,Math.PI,0);c.stroke()}
  }else if(!exp){
   const x0=g.x+g.w/2,y0=g.y+g.h/2;
