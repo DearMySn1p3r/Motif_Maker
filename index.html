@@ -104,6 +104,8 @@ input[type=range]{accent-color:var(--ink);height:28px}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .grp{font-size:11px;font-weight:600;color:var(--mut);margin:8px 0 -4px}
 .mrow{display:grid;gap:6px}
+.mrow textarea{width:100%;border:1px solid var(--line);background:var(--pane);border-radius:8px;padding:7px 10px;font-size:14px;outline:0;resize:vertical;min-height:52px;line-height:1.45}
+.mrow textarea:focus{border-color:var(--ink)}
 .mrow input{width:100%;border:1px solid var(--line);background:var(--pane);border-radius:8px;padding:7px 10px;font-size:14px;outline:0}
 .mrow input:focus{border-color:var(--ink)}
 .sw{position:relative;display:inline-flex;width:44px;height:26px;flex:none;margin-left:auto}
@@ -212,7 +214,7 @@ dialog img{width:100%;border-radius:8px;display:block;margin:10px 0}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--btn);color:var(--btnink);padding:12px 18px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 @media(max-width:900px){.toast{bottom:76px}
-.f input:not([type=range]):not([type=color]):not([type=checkbox]),.f textarea,.mrow input{font-size:16px!important}}
+.f input:not([type=range]):not([type=color]):not([type=checkbox]),.f textarea,.mrow input,.mrow textarea{font-size:16px!important}}
 </style>
 <dialog id="rdlg">
   <b>처음 상태로 되돌릴까요?</b>
@@ -250,7 +252,7 @@ const SERIF='"Instrument Serif", Georgia, serif';
 const SANS='Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
 const FILT={none:'none',mono:'grayscale(1) contrast(1.05)',warm:'sepia(.25) saturate(1.15) brightness(1.03)',cool:'saturate(.85) hue-rotate(-10deg) brightness(1.04)',film:'sepia(.35) contrast(.92) brightness(1.06) saturate(.9)'};
 const DEF={name:'캐릭터 이름',en:'Character Name',desc:'캐릭터 설명',tags:'키워드, 키워드, 키워드',quote:'캐릭터 대사',
- m:[{g:'장르 · 작품명',n:'캐릭터 이름'},{g:'장르 · 작품명',n:'캐릭터 이름'},{g:'장르 · 작품명',n:'캐릭터 이름'}],
+ m:[{g:'장르 · 작품명',n:'캐릭터 이름',d:''},{g:'장르 · 작품명',n:'캐릭터 이름',d:''},{g:'장르 · 작품명',n:'캐릭터 이름',d:''}],
  song:true,sti:'곡 제목',sar:'아티스트',ly:'가사',t1:'0:00',t2:'0:00',prog:35,
  handle:'@ID',label:'MOTIF',credit:'© 출처',lp:'PROFILE',lm:'MOTIF',lsg:'NOW PLAYING',
  theme:'snow',accent:'',font:'paper',card:'plain',pat:'none',filt:'none',rad:14,shadow:false,noise:false,scale:'2'};
@@ -278,7 +280,10 @@ function lay(){
  const o={g:{}},hy=150;o.hy=hy;
  o.g.portrait={x:P,y:hy,w:400,h:500,rot:0,r:st.rad};
  o.secY=hy+500+84;
- const cy=o.secY+48,gap=24,cw=(W-2*P-2*gap)/3,scrap=st.card==='scrap',frame=st.card==='frame',pad=scrap?14:frame?12:0,ih=390,ch=pad+ih+(scrap||frame?108:98);
+ const cy=o.secY+48,gap=24,cw=(W-2*P-2*gap)/3,scrap=st.card==='scrap',frame=st.card==='frame',pad=scrap?14:frame?12:0,ih=390,dtw=(scrap||frame)?cw-2*pad-12:cw;
+ cx.save();cx.font=`400 19px ${FAM()}`;o.mdl=[0,1,2].map(i=>wrap(cx,(st.m[i]&&st.m[i].d)||'',dtw,6));cx.restore();
+ o.mdN=Math.max(0,...o.mdl.map(l=>l.length));
+ const ch=pad+ih+(scrap||frame?108:98)+(o.mdN?o.mdN*28+12:0);
  o.cards=[0,1,2].map(i=>{const x=P+i*(cw+gap),rot=scrap?[-2,1.6,-1.2][i]:0;const c={x,y:cy,w:cw,h:ch,rot,px:x+cw/2,py:cy+ch/2,pad,ih};
    o.g['m'+i]={x:x+pad,y:cy+pad,w:cw-2*pad,h:ih,rot,px:c.px,py:c.py,r:scrap?Math.min(st.rad,3):pad?Math.max(0,st.rad-pad*.6):st.rad};return c});
  let y=cy+ch+72;
@@ -407,6 +412,7 @@ function draw(c,S,exp){
   const tx=scrap||frame?g.x+6:g.x,tw=g.w-(scrap||frame?12:0),by=g.y+g.h;
   c.fillStyle=t.mut;c.font=`500 20px ${FAM()}`;T(c,`m.${i}.g`,wrap(c,m.g||'',tw,1)[0]||'',tx,by+42,{w:tw,ph:'장르 · 작품명'});
   c.fillStyle=t.ink;fit(c,m.n||'',tw,32,s=>nameFont(s,'700'),18);T(c,`m.${i}.n`,m.n||'',tx,by+86,{w:tw,ph:'캐릭터 이름'});
+  if(L.mdN){c.fillStyle=rgba(t.ink,.62);c.font=`400 19px ${FAM()}`;const dl=L.mdl[i];T(c,`m.${i}.d`,dl.length?dl:[''],tx,by+122,{lh:28,n:Math.max(1,dl.length),multi:true,w:tw,ph:'설명'});}
   if(scrap){c.save();c.translate(cd.x+cd.w/2,cd.y+2);c.rotate([-4,5,-3][i]*Math.PI/180);c.fillStyle=rgba(t.acc,.28);c.fillRect(-56,-16,112,32);c.restore()}
   c.restore();
  });
@@ -568,7 +574,7 @@ $('#plist').addEventListener('keydown',e=>{const r=e.target.closest('.prow');if(
 
 /* ---------- form binding ---------- */
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-$('#mlist').innerHTML=[0,1,2].map(i=>`<div class="mrow"><input data-k="m.${i}.n" aria-label="모티브 ${i+1} 캐릭터 이름" placeholder="캐릭터 이름"><input data-k="m.${i}.g" aria-label="모티브 ${i+1} 장르 · 작품명" placeholder="장르 · 작품명"></div>`).join('');
+$('#mlist').innerHTML=[0,1,2].map(i=>`<div class="mrow"><input data-k="m.${i}.n" aria-label="모티브 ${i+1} 캐릭터 이름" placeholder="캐릭터 이름"><input data-k="m.${i}.g" aria-label="모티브 ${i+1} 장르 · 작품명" placeholder="장르 · 작품명"><textarea data-k="m.${i}.d" aria-label="모티브 ${i+1} 설명" placeholder="설명 (선택)" rows="2"></textarea></div>`).join('');
 $('#themes').innerHTML=Object.entries(THEMES).map(([k,t])=>`<button type="button" data-theme="${k}"><i><b style="background:${t.bg}"></b><b style="background:${t.card}"></b><b style="background:${t.acc}"></b></i>${esc(t.n)}</button>`).join('');
 const getV=k=>k.split('.').reduce((o,p)=>o?.[p],st);
 function setV(k,v){const ps=k.split('.');let o=st;while(ps.length>1)o=o[ps.shift()];o[ps[0]]=v}
@@ -603,7 +609,7 @@ $('#pclose').onclick=()=>{$('#panel').hidden=true;document.querySelectorAll('.me
 if(innerWidth<=900){$('#panel').hidden=true;document.querySelectorAll('.menu button').forEach(b=>b.setAttribute('aria-pressed','false'))}
 
 /* ---------- fonts ---------- */
-function allText(){return [st.name,st.en,st.desc,st.tags,st.quote,st.handle,st.label,st.credit,st.sti,st.sar,st.ly,...st.m.flatMap(m=>[m.g,m.n]),st.lp,st.lm,st.lsg,'사진넣기 장르작품명캐릭터이름곡제목아티스트가사대사설명영문키워드출처 0123456789:/·“”#@'].join(' ')}
+function allText(){return [st.name,st.en,st.desc,st.tags,st.quote,st.handle,st.label,st.credit,st.sti,st.sar,st.ly,...st.m.flatMap(m=>[m.g,m.n,m.d||'']),st.lp,st.lm,st.lsg,'사진넣기 장르작품명캐릭터이름곡제목아티스트가사대사설명영문키워드출처 0123456789:/·“”#@'].join(' ')}
 function loadFonts(){
  if(!document.fonts||!document.fonts.load)return Promise.resolve();
  const txt=allText(),fam=(FN[st.font]||FN.paper)[1];
