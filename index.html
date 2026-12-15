@@ -164,7 +164,7 @@ input[type=range]{accent-color:var(--ink);height:28px}
     <div id="songf" style="display:grid;gap:14px">
       <label class="f"><span>제목</span><input data-k="sti"></label>
       <label class="f"><span>아티스트</span><input data-k="sar"></label>
-      <label class="f"><span>가사</span><textarea data-k="ly" rows="2"></textarea></label>
+      <label class="f"><span>가사 (두 줄까지)</span><textarea data-k="ly" rows="3" style="min-height:84px" placeholder="첫째 줄&#10;둘째 줄"></textarea></label>
       <div class="row2">
         <label class="f"><span>현재</span><input data-k="t1"></label>
         <label class="f"><span>전체</span><input data-k="t2"></label>
@@ -282,7 +282,7 @@ function lay(){
  o.cards=[0,1,2].map(i=>{const x=P+i*(cw+gap),rot=scrap?[-2,1.6,-1.2][i]:0;const c={x,y:cy,w:cw,h:ch,rot,px:x+cw/2,py:cy+ch/2,pad,ih};
    o.g['m'+i]={x:x+pad,y:cy+pad,w:cw-2*pad,h:ih,rot,px:c.px,py:c.py,r:scrap?Math.min(st.rad,3):pad?Math.max(0,st.rad-pad*.6):st.rad};return c});
  let y=cy+ch+72;
- if(st.song){o.song={x:P,y,w:W-2*P,h:228};o.g.album={x:P,y:y+78,w:150,h:150,rot:0,r:Math.min(st.rad,16)};y+=228+72}
+ if(st.song){o.song={x:P,y,w:W-2*P,h:270};o.g.album={x:P,y:y+78,w:150,h:150,rot:0,r:Math.min(st.rad,16)};y+=270+72}
  o.footY=y;o.H=y+64;
  return o;
 }
@@ -422,7 +422,7 @@ function draw(c,S,exp){
   const ll=wrap(c,st.ly||'',xr-x0,2);T(c,'ly',ll,x0,top+106,{lh:30,n:Math.max(1,ll.length),multi:true,w:xr-x0,ph:'가사'});
   c.font=`500 17px ${FAM()}`;
   const t1=st.t1||'',t2=st.t2||'',w1=Math.max(40,c.measureText(t1).width),w2=Math.max(40,c.measureText(t2).width);
-  const by=top+ag.h-8,bx=x0+w1+16,bw=xr-bx-w2-16,pr=clamp(+st.prog||0,0,100)/100;
+  const by=top+184,bx=x0+w1+16,bw=xr-bx-w2-16,pr=clamp(+st.prog||0,0,100)/100;
   c.fillStyle=t.mut;T(c,'t1',t1,x0,by+5,{ph:'0:00',w:w1});T(c,'t2',t2,xr,by+5,{align:'right',ph:'0:00',w:w2});
   c.fillStyle=t.line;c.fillRect(bx,by-1,bw,2);c.fillStyle=t.ink;c.fillRect(bx,by-1,bw*pr,2);
   c.beginPath();c.arc(bx+bw*pr,by,6,0,7);c.fill();
